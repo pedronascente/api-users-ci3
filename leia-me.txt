@@ -1,0 +1,327 @@
+
+----------------------------------------------------------------
+Docker :
+----------------------------------------------------------------
+
+docker-compose build
+docker-compose up -d
+docker-compose logs -f
+ 
+----------------------------------------------------------------
+como acessar o mysql do containner  :
+----------------------------------------------------------------
+
+docker-compose exec mysql mysql -u ci3 -p
+
+show databases;
+use ci3
+show tables;
+select * from users;
+
+--------------------------------------------------
+Documentação  Swagger:
+--------------------------------------------------
+
+
+Agora vamos documentar essa API CI3 + JWT com Swagger, do jeito profissional, copiar e colar, funcionando em Docker / Nginx / PHP 8.
+
+Vou te mostrar 2 abordagens, e já te digo qual usar 👇
+
+🥇 ABORDAGEM RECOMENDADA (CI3)
+
+👉 Swagger UI + OpenAPI 3.0 em JSON/YAML
+Sem gambiarras, sem libs quebradas.
+
+🗂️ ESTRUTURA FINAL (DOCUMENTAÇÃO)
+application/
+ ├── controllers/
+ │    ├── Auth.php
+ │    └── Users.php
+ ├── config/
+ │    └── routes.php
+ └── swagger/
+      └── openapi.json
+public/
+ └── swagger/
+      └── index.html
+
+1️⃣ CRIAR O ARQUIVO OPENAPI (COPIAR E COLAR)
+
+📄 application/swagger/openapi.json
+
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API Users - CodeIgniter 3",
+    "description": "API REST com JWT, CI3, Docker, Nginx e MySQL",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token JWT"
+          },
+          "401": {
+            "description": "Credenciais inválidas"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "security": [{ "bearerAuth": [] }],
+        "tags": ["Users"],
+        "summary": "Listar usuários",
+        "responses": {
+          "200": {
+            "description": "Lista de usuários"
+          }
+        }
+      },
+      "post": {
+        "security": [{ "bearerAuth": [] }],
+        "tags": ["Users"],
+        "summary": "Criar usuário",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuário criado"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "security": [{ "bearerAuth": [] }],
+        "tags": ["Users"],
+        "summary": "Buscar usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário encontrado"
+          }
+        }
+      },
+      "put": {
+        "security": [{ "bearerAuth": [] }],
+        "tags": ["Users"],
+        "summary": "Atualizar usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário atualizado"
+          }
+        }
+      },
+      "delete": {
+        "security": [{ "bearerAuth": [] }],
+        "tags": ["Users"],
+        "summary": "Excluir usuário",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário removido"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+
+2️⃣ CRIAR O SWAGGER UI (FRONT)
+
+📄 public/swagger/index.html
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist/swagger-ui.css">
+</head>
+<body>
+<div id="swagger-ui"></div>
+
+<script src="https://unpkg.com/swagger-ui-dist/swagger-ui-bundle.js"></script>
+<script>
+SwaggerUIBundle({
+  url: "/application/swagger/openapi.json",
+  dom_id: '#swagger-ui',
+  presets: [
+    SwaggerUIBundle.presets.apis
+  ],
+  layout: "BaseLayout"
+});
+</script>
+</body>
+</html>
+
+3️⃣ AJUSTAR O NGINX (OBRIGATÓRIO)
+
+📄 nginx/default.conf
+
+location /swagger {
+    alias /var/www/html/public/swagger;
+    index index.html;
+}
+
+location /application/swagger {
+    alias /var/www/html/application/swagger;
+}
+
+
+🔁 Reinicie:
+
+docker compose restart
+
+4️⃣ ACESSAR NO NAVEGADOR
+http://localhost/swagger
+
+
+✅ Swagger UI carregado
+✅ Endpoints visíveis
+✅ JWT configurado
+
+🔐 COMO USAR JWT NO SWAGGER
+
+1️⃣ Clique em Authorize 🔓
+2️⃣ Cole:
+
+Bearer SEU_TOKEN
+
+
+3️⃣ Teste /users
+
+
+
+
+---------------------------------------------------------
+Testar Api no postman :
+---------------------------------------------------------
+#login :
+
+http://localhost/auth/login
+
+{
+  "email": "admin@email.com",
+  "password": "123456"
+}
+
+#get users:
+
+http://localhost/users
+Auth type : Bearer Token :?
+
+
+#get user by id
+http://localhost/users/1
+Auth type : Bearer Token :?
+
+
+# create user:
+http://localhost/users
+Auth type : Bearer Token :?
+
+{
+  "name": "Pedro Jardim",
+  "email": "pedro@email.com",
+  "password": "123456"
+}
+
+
+# update user
+http://localhost/users/2
+
+{
+  "name": "Pedro Jardim Atualizado"
+}
+
+#delete user
+http://localhost/users/2
+Auth type : Bearer Token :?
+
+
+
+
+
+
+
+
+
+
+
+

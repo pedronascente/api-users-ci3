@@ -1,0 +1,11 @@
+/vendor/
+/node_modules/
+/.env
+.env.*
+/storage/logs/
+/storage/framework/
+/.cache/
+/.idea/
+/.vscode/
+/docker/mysql/data/
+*.log
